@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spatule 🥄 — Prototype UI</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'DM Sans', system-ui, sans-serif; }
+    /* Prototype banner */
+    .proto-banner { background: linear-gradient(90deg, #1a1a1a, #333); color: #fff; text-align: center; padding: 6px 16px; font-size: 12px; letter-spacing: 0.05em; }
+    .proto-banner a { color: #93c5fd; text-decoration: underline; margin-left: 8px; }
+  </style>
+</head>
+<body class="bg-stone-50">
+  <div class="proto-banner">
+    🥄 PROTOTYPE SPATULE — Ce prototype est interactif, cliquez partout pour explorer.
+    <a href="https://github.com/hugonaneix/spatule-preview/issues" target="_blank">Donnez votre avis ici</a>
+  </div>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // ── Mock Data ──
+    const STORES = [
+      { id: "st-charles", name: "St-Charles", address: "170 rue St-Charles O., Longueuil" },
+      { id: "valmont", name: "Valmont", address: "504 rue Albanel, Boucherville" },
+      { id: "metro", name: "Métro", address: "150 Pl. Charles-Le Moyne, Longueuil" },
+      { id: "mayrand", name: "Mayrand", address: "2151 Boul. Lapinière, Brossard" },
+    ];
+
+    const PRODUCTS = [
+      { id: "1", name: "Gâteau forêt noire 8\"", price: 42.95, category: "Gâteaux" },
+      { id: "2", name: "Gâteau crème fraises 6\"", price: 34.95, category: "Gâteaux" },
+      { id: "3", name: "Gâteau chocolat fondant 8\"", price: 44.95, category: "Gâteaux" },
+      { id: "4", name: "Tarte au sucre", price: 18.95, category: "Tartes" },
+      { id: "5", name: "Tarte aux pommes", price: 22.95, category: "Tartes" },
+      { id: "6", name: "Tablette chocolat personnalisée", price: 14.95, category: "Chocolat" },
+      { id: "7", name: "Boîte 12 macarons assortis", price: 28.95, category: "Macarons" },
+      { id: "8", name: "Gâteau mousse érable 10\"", price: 54.95, category: "Gâteaux" },
+      { id: "9", name: "Mille-feuille classique", price: 24.95, category: "Pâtisseries" },
+      { id: "10", name: "Paris-Brest", price: 26.95, category: "Pâtisseries" },
+    ];
+
+    const CHANNELS = [
+      { id: "STORE", label: "Succursale", icon: "🏪" },
+      { id: "LAB", label: "Labo", icon: "📞" },
+      { id: "WEB", label: "Web", icon: "🌐", disabled: true },
+    ];
+
+    const MOCK_ORDERS = [
+      { id: "1", orderNumber: 1042, firstName: "Marie", lastName: "Tremblay", phone: "450-555-1234", email: "marie@email.com", store: "st-charles", channel: "STORE", status: "SENT_TO_MARKETMAN", pickupDate: "2026-02-19", pickupTime: "14h00", pickupDayOfWeek: "Jeudi", soldBy: "Sophie", marketmanOrderId: "MM-78432", comment: "Écrire « Bon anniversaire Julie! » en lettrage rose", amountPaid: 44.95, lines: [{ product: PRODUCTS[1], qty: 1, isLab: true, desc: "" }], total: 34.95 },
+      { id: "2", orderNumber: 1043, firstName: "Jean", lastName: "Gagnon", phone: "514-555-9876", email: "", store: "st-charles", channel: "STORE", status: "CREATED", pickupDate: "2026-02-19", pickupTime: "16h00", pickupDayOfWeek: "Jeudi", soldBy: "Marc", marketmanOrderId: null, comment: "", amountPaid: null, lines: [{ product: PRODUCTS[3], qty: 2, isLab: false, desc: "" }, { product: PRODUCTS[4], qty: 1, isLab: false, desc: "" }], total: 60.85 },
+      { id: "3", orderNumber: 1044, firstName: "Claire", lastName: "Dubois", phone: "450-555-4567", email: "claire.d@gmail.com", store: "st-charles", channel: "LAB", status: "SENT_TO_MARKETMAN", pickupDate: "2026-02-19", pickupTime: "10h00", pickupDayOfWeek: "Jeudi", soldBy: "Sophie", marketmanOrderId: "MM-78433", comment: "Tablette: « Merci Professeur Martin »", amountPaid: 69.90, lines: [{ product: PRODUCTS[0], qty: 1, isLab: true, desc: "" }, { product: PRODUCTS[5], qty: 1, isLab: true, desc: "" }], total: 57.90 },
+      { id: "4", orderNumber: 1045, firstName: "Pierre", lastName: "Roy", phone: "438-555-3210", email: "", store: "st-charles", channel: "STORE", status: "PICKED_UP", pickupDate: "2026-02-19", pickupTime: "09h00", pickupDayOfWeek: "Jeudi", soldBy: "Marc", marketmanOrderId: null, comment: "", amountPaid: 28.95, lines: [{ product: PRODUCTS[6], qty: 1, isLab: false, desc: "" }], total: 28.95 },
+      { id: "5", orderNumber: 1046, firstName: "Isabelle", lastName: "Lavoie", phone: "514-555-7777", email: "", store: "st-charles", channel: "STORE", status: "CANCELLED", pickupDate: "2026-02-19", pickupTime: "15h00", pickupDayOfWeek: "Jeudi", soldBy: "Sophie", marketmanOrderId: "MM-78434", comment: "", amountPaid: null, lines: [{ product: PRODUCTS[2], qty: 1, isLab: true, desc: "" }], total: 44.95 },
+      { id: "6", orderNumber: 1047, firstName: "Luc", lastName: "Pelletier", phone: "450-555-8888", email: "luc.p@outlook.com", store: "st-charles", channel: "STORE", status: "CREATED", pickupDate: "2026-02-20", pickupTime: "11h00", pickupDayOfWeek: "Vendredi", soldBy: "Marc", marketmanOrderId: null, comment: "", amountPaid: null, lines: [{ product: PRODUCTS[7], qty: 1, isLab: true, desc: "" }, { product: PRODUCTS[8], qty: 2, isLab: false, desc: "" }], total: 104.85 },
+    ];
+
+    const STATUS_CONFIG = {
+      CREATED: { label: "Créée", bg: "bg-blue-50", text: "text-blue-700", border: "border-blue-200", dot: "bg-blue-500" },
+      SENT_TO_MARKETMAN: { label: "Envoyée MM", bg: "bg-amber-50", text: "text-amber-700", border: "border-amber-200", dot: "bg-amber-500" },
+      PICKED_UP: { label: "Récupérée", bg: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200", dot: "bg-emerald-500" },
+      CANCELLED: { label: "Annulée", bg: "bg-stone-100", text: "text-stone-400", border: "border-stone-200", dot: "bg-stone-400" },
+    };
+
+    const CHANNEL_BADGE = {
+      STORE: { label: "Succursale", bg: "bg-stone-100", text: "text-stone-600" },
+      LAB: { label: "Labo", bg: "bg-violet-50", text: "text-violet-600" },
+      WEB: { label: "Web", bg: "bg-sky-50", text: "text-sky-600" },
+    };
+
+    const StatusBadge = ({ status }) => {
+      const c = STATUS_CONFIG[status];
+      return (
+        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${c.bg} ${c.text} ${c.border} border`}>
+          <span className={`w-1.5 h-1.5 rounded-full ${c.dot}`} />
+          {c.label}
+        </span>
+      );
+    };
+
+    const ChannelBadge = ({ channel }) => {
+      const c = CHANNEL_BADGE[channel];
+      return <span className={`px-2 py-0.5 rounded text-xs font-medium ${c.bg} ${c.text}`}>{c.label}</span>;
+    };
+
+    // ── Header ──
+    const Header = ({ currentStore, setCurrentStore, currentPage, setPage }) => (
+      <header className="border-b border-stone-200 bg-white sticky top-0 z-40">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="flex items-center justify-between h-14">
+            <div className="flex items-center gap-3">
+              <button onClick={() => setPage("today")} className="flex items-center gap-2 hover:opacity-70 transition-opacity">
+                <span className="text-xl">🥄</span>
+                <div>
+                  <span className="font-bold text-stone-900 tracking-tight text-lg leading-none">Spatule</span>
+                  <span className="text-[10px] text-stone-400 block leading-none tracking-widest uppercase">Maison Rolland</span>
+                </div>
+              </button>
+            </div>
+            <nav className="flex items-center gap-1">
+              {[
+                { id: "today", label: "Aujourd'hui" },
+                { id: "orders", label: "Commandes" },
+                { id: "new", label: "+ Nouvelle" },
+              ].map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => setPage(p.id)}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                    currentPage === p.id
+                      ? p.id === "new" ? "bg-stone-900 text-white" : "bg-stone-100 text-stone-900"
+                      : p.id === "new" ? "bg-stone-800 text-white hover:bg-stone-900" : "text-stone-500 hover:text-stone-900 hover:bg-stone-50"
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </nav>
+          </div>
+        </div>
+        <div className="border-t border-stone-100 bg-stone-50/50">
+          <div className="max-w-6xl mx-auto px-4 py-2 flex items-center gap-2">
+            <span className="text-xs text-stone-400 font-medium mr-1">Succursale :</span>
+            {STORES.map((s) => (
+              <button
+                key={s.id}
+                onClick={() => setCurrentStore(s.id)}
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
+                  currentStore === s.id
+                    ? "bg-stone-900 text-white shadow-sm"
+                    : "bg-white text-stone-600 border border-stone-200 hover:border-stone-300"
+                }`}
+              >
+                {s.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </header>
+    );
+
+    // ── Today View ──
+    const TodayView = ({ orders, setPage, setSelectedOrder, setOrders }) => {
+      const todayOrders = orders.filter((o) => o.pickupDate === "2026-02-19");
+      const remaining = todayOrders.filter((o) => !["PICKED_UP", "CANCELLED"].includes(o.status)).length;
+
+      const handlePickup = (id) => {
+        setOrders(orders.map((o) => o.id === id ? { ...o, status: "PICKED_UP" } : o));
+      };
+
+      return (
+        <div className="max-w-6xl mx-auto px-4 py-6">
+          <div className="flex items-end justify-between mb-6">
+            <div>
+              <h1 className="text-2xl font-bold text-stone-900">Commandes du jour</h1>
+              <p className="text-stone-500 text-sm mt-1">Jeudi 19 février 2026 — St-Charles</p>
+            </div>
+            <div className="text-right">
+              <div className="text-3xl font-bold text-stone-900">{remaining}</div>
+              <div className="text-xs text-stone-400 font-medium">commandes restantes</div>
+            </div>
+          </div>
+          <div className="space-y-2">
+            {todayOrders.map((order) => {
+              const isCancelled = order.status === "CANCELLED";
+              const isPickedUp = order.status === "PICKED_UP";
+              return (
+                <div
+                  key={order.id}
+                  className={`flex items-center gap-4 p-4 rounded-xl border transition-all ${
+                    isCancelled ? "bg-stone-50 border-stone-200 opacity-50" :
+                    isPickedUp ? "bg-emerald-50/50 border-emerald-100" :
+                    "bg-white border-stone-200 hover:border-stone-300 hover:shadow-sm"
+                  }`}
+                >
+                  <button
+                    onClick={() => { setSelectedOrder(order); setPage("detail"); }}
+                    className="flex-1 flex items-center gap-4 text-left"
+                  >
+                    <div className="w-16 text-center">
+                      <div className={`text-lg font-bold ${isCancelled ? "text-stone-300 line-through" : "text-stone-900"}`}>
+                        {order.pickupTime}
+                      </div>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className={`font-semibold ${isCancelled ? "line-through text-stone-400" : "text-stone-900"}`}>
+                          #{order.orderNumber} — {order.firstName} {order.lastName}
+                        </span>
+                        <ChannelBadge channel={order.channel} />
+                        {order.lines.some((l) => l.isLab) && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-600 uppercase tracking-wide">Labo</span>
+                        )}
+                      </div>
+                      <div className="text-sm text-stone-500 mt-0.5 flex items-center gap-3 flex-wrap">
+                        <span>{order.lines.length} produit{order.lines.length > 1 ? "s" : ""}</span>
+                        <span className="font-medium text-stone-700">{order.total.toFixed(2)} $</span>
+                        {order.marketmanOrderId && <span className="text-amber-600 text-xs">{order.marketmanOrderId}</span>}
+                        {order.comment && <span className="text-xs text-stone-400 truncate max-w-48">💬 {order.comment}</span>}
+                      </div>
+                    </div>
+                    <StatusBadge status={order.status} />
+                  </button>
+                  {!isCancelled && !isPickedUp && (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handlePickup(order.id); }}
+                      className="px-4 py-2 rounded-lg bg-emerald-500 text-white text-sm font-medium hover:bg-emerald-600 active:scale-95 transition-all whitespace-nowrap shadow-sm"
+                    >
+                      ✓ Récupérée
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    };
+
+    // ── Orders List ──
+    const OrdersList = ({ orders, setPage, setSelectedOrder }) => {
+      const [statusFilter, setStatusFilter] = useState("ALL");
+      const [channelFilter, setChannelFilter] = useState("ALL");
+      const [search, setSearch] = useState("");
+
+      const filtered = orders.filter((o) => {
+        if (statusFilter !== "ALL" && o.status !== statusFilter) return false;
+        if (channelFilter !== "ALL" && o.channel !== channelFilter) return false;
+        if (search) {
+          const s = search.toLowerCase();
+          return o.firstName.toLowerCase().includes(s) || o.lastName.toLowerCase().includes(s) || String(o.orderNumber).includes(s);
+        }
+        return true;
+      });
+
+      return (
+        <div className="max-w-6xl mx-auto px-4 py-6">
+          <h1 className="text-2xl font-bold text-stone-900 mb-4">Toutes les commandes</h1>
+          <div className="flex flex-wrap items-center gap-2 mb-4">
+            <input type="text" placeholder="Rechercher par nom ou # commande..." value={search} onChange={(e) => setSearch(e.target.value)}
+              className="px-3 py-2 rounded-lg border border-stone-200 text-sm flex-1 min-w-48 focus:outline-none focus:ring-2 focus:ring-stone-300" />
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="px-3 py-2 rounded-lg border border-stone-200 text-sm bg-white focus:outline-none">
+              <option value="ALL">Tous les statuts</option>
+              {Object.entries(STATUS_CONFIG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+            </select>
+            <select value={channelFilter} onChange={(e) => setChannelFilter(e.target.value)} className="px-3 py-2 rounded-lg border border-stone-200 text-sm bg-white focus:outline-none">
+              <option value="ALL">Tous les canaux</option>
+              <option value="STORE">Succursale</option>
+              <option value="LAB">Labo</option>
+              <option value="WEB">Web</option>
+            </select>
+          </div>
+          <div className="bg-white rounded-xl border border-stone-200 overflow-hidden overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-stone-50 border-b border-stone-200">
+                  {["#", "Client", "Récupération", "Canal", "Produits", "Total", "Statut"].map((h) => (
+                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-stone-500 uppercase tracking-wide">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((o) => (
+                  <tr key={o.id} onClick={() => { setSelectedOrder(o); setPage("detail"); }}
+                    className={`border-b border-stone-100 cursor-pointer transition-colors ${o.status === "CANCELLED" ? "opacity-50" : "hover:bg-stone-50"}`}>
+                    <td className="px-4 py-3 font-mono font-bold text-stone-900">{o.orderNumber}</td>
+                    <td className="px-4 py-3">
+                      <div className={`font-medium ${o.status === "CANCELLED" ? "line-through text-stone-400" : "text-stone-900"}`}>{o.firstName} {o.lastName}</div>
+                      {o.phone && <div className="text-xs text-stone-400">{o.phone}</div>}
+                    </td>
+                    <td className="px-4 py-3 text-stone-600 whitespace-nowrap">{o.pickupDayOfWeek} {o.pickupDate.slice(5)} — {o.pickupTime}</td>
+                    <td className="px-4 py-3"><ChannelBadge channel={o.channel} /></td>
+                    <td className="px-4 py-3">
+                      <span className="text-stone-700">{o.lines.length}</span>
+                      {o.lines.some((l) => l.isLab) && <span className="ml-1.5 px-1 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-600">LABO</span>}
+                    </td>
+                    <td className="px-4 py-3 font-medium text-stone-900">{o.total.toFixed(2)} $</td>
+                    <td className="px-4 py-3"><StatusBadge status={o.status} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    };
+
+    // ── Order Detail ──
+    const OrderDetail = ({ order, setPage }) => {
+      const [showCancel, setShowCancel] = useState(false);
+      const [cancelText, setCancelText] = useState("");
+      const store = STORES.find((s) => s.id === order.store);
+
+      return (
+        <div className="max-w-3xl mx-auto px-4 py-6">
+          <button onClick={() => setPage("today")} className="text-sm text-stone-400 hover:text-stone-600 mb-4 flex items-center gap-1">← Retour</button>
+          <div className="bg-white rounded-xl border border-stone-200 overflow-hidden">
+            <div className="p-6 border-b border-stone-100">
+              <div className="flex items-start justify-between flex-wrap gap-3">
+                <div>
+                  <div className="flex items-center gap-3 mb-1 flex-wrap">
+                    <h1 className="text-2xl font-bold text-stone-900">Commande #{order.orderNumber}</h1>
+                    <StatusBadge status={order.status} />
+                    <ChannelBadge channel={order.channel} />
+                  </div>
+                  {order.marketmanOrderId && <p className="text-sm text-amber-600 font-medium">Marketman : {order.marketmanOrderId}</p>}
+                </div>
+                <div className="flex gap-2 flex-wrap">
+                  {!["PICKED_UP", "CANCELLED"].includes(order.status) && (
+                    <button className="px-4 py-2 rounded-lg bg-emerald-500 text-white text-sm font-medium hover:bg-emerald-600 transition-all">✓ Récupérée</button>
+                  )}
+                  <button onClick={() => setPage("new")} className="px-4 py-2 rounded-lg bg-white border border-stone-200 text-sm font-medium text-stone-700 hover:bg-stone-50 transition-all">Dupliquer</button>
+                  {order.status !== "CANCELLED" && (
+                    <button onClick={() => setShowCancel(true)} className="px-4 py-2 rounded-lg bg-white border border-red-200 text-sm font-medium text-red-600 hover:bg-red-50 transition-all">Annuler</button>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div className="p-6 grid grid-cols-2 gap-6 border-b border-stone-100">
+              <div>
+                <h3 className="text-xs font-semibold text-stone-400 uppercase tracking-wide mb-2">Client</h3>
+                <p className="font-semibold text-stone-900">{order.firstName} {order.lastName}</p>
+                {order.phone && <p className="text-sm text-stone-600">{order.phone}</p>}
+                {order.email && <p className="text-sm text-stone-600">{order.email}</p>}
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold text-stone-400 uppercase tracking-wide mb-2">Récupération</h3>
+                <p className="font-semibold text-stone-900">{order.pickupDayOfWeek} {order.pickupDate}</p>
+                <p className="text-sm text-stone-600">{order.pickupTime} — {store?.name}</p>
+                <p className="text-xs text-stone-400 mt-1">{store?.address}</p>
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold text-stone-400 uppercase tracking-wide mb-2">Vendu par</h3>
+                <p className="text-stone-900">{order.soldBy}</p>
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold text-stone-400 uppercase tracking-wide mb-2">Montant payé</h3>
+                <p className="text-stone-900">{order.amountPaid ? `${order.amountPaid.toFixed(2)} $` : "—"}</p>
+              </div>
+            </div>
+            {order.comment && (
+              <div className="p-6 border-b border-stone-100 bg-amber-50/40">
+                <h3 className="text-xs font-semibold text-amber-600 uppercase tracking-wide mb-2">💬 Commentaire</h3>
+                <p className="text-stone-800 font-medium">{order.comment}</p>
+              </div>
+            )}
+            <div className="p-6">
+              <h3 className="text-xs font-semibold text-stone-400 uppercase tracking-wide mb-3">Produits</h3>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-stone-200">
+                    <th className="pb-2 text-left text-xs font-semibold text-stone-400">QTÉ</th>
+                    <th className="pb-2 text-left text-xs font-semibold text-stone-400">DESCRIPTION</th>
+                    <th className="pb-2 text-right text-xs font-semibold text-stone-400">PRIX</th>
+                    <th className="pb-2 text-center text-xs font-semibold text-stone-400">LABO</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {order.lines.map((l, i) => (
+                    <tr key={i} className="border-b border-stone-50">
+                      <td className="py-3 font-medium text-stone-900">{l.qty}</td>
+                      <td className="py-3 text-stone-800">{l.product.name}</td>
+                      <td className="py-3 text-right text-stone-700">{l.product.price.toFixed(2)} $</td>
+                      <td className="py-3 text-center">
+                        {l.isLab ? <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-600 uppercase">Labo</span> : <span className="text-stone-300">—</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr><td colSpan={2} className="pt-4 text-right font-bold text-stone-900">TOTAL DÛ</td><td className="pt-4 text-right font-bold text-stone-900 text-lg">{order.total.toFixed(2)} $</td><td /></tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+          {showCancel && (
+            <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowCancel(false)}>
+              <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
+                <h2 className="text-lg font-bold text-stone-900 mb-2">Annuler la commande #{order.orderNumber}</h2>
+                <p className="text-sm text-stone-500 mb-4">Cette action est irréversible. {order.marketmanOrderId && "La commande Marketman sera aussi annulée."}</p>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Raison de l'annulation</label>
+                <textarea className="w-full border border-stone-200 rounded-lg p-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-stone-300" rows={2} placeholder="Indiquez la raison..." />
+                <label className="block text-sm font-medium text-stone-700 mb-1">Pour confirmer, tapez <span className="font-bold text-red-600">ANNULER</span></label>
+                <input type="text" value={cancelText} onChange={(e) => setCancelText(e.target.value)} className="w-full border border-stone-200 rounded-lg p-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-red-200" placeholder="ANNULER" />
+                <div className="flex justify-end gap-2">
+                  <button onClick={() => { setShowCancel(false); setCancelText(""); }} className="px-4 py-2 rounded-lg text-sm font-medium text-stone-600 hover:bg-stone-50">Retour</button>
+                  <button disabled={cancelText !== "ANNULER"} className={`px-4 py-2 rounded-lg text-sm font-bold text-white transition-all ${cancelText === "ANNULER" ? "bg-red-600 hover:bg-red-700" : "bg-stone-200 text-stone-400 cursor-not-allowed"}`}>Confirmer l'annulation</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // ── New Order Form ──
+    const NewOrderForm = ({ setPage }) => {
+      const [store, setStore] = useState("");
+      const [channel, setChannel] = useState("STORE");
+      const [firstName, setFirstName] = useState("");
+      const [lastName, setLastName] = useState("");
+      const [phone, setPhone] = useState("");
+      const [email, setEmail] = useState("");
+      const [sendCopy, setSendCopy] = useState(false);
+      const [pickupDate, setPickupDate] = useState("2026-02-21");
+      const [pickupTime, setPickupTime] = useState("");
+      const [soldBy, setSoldBy] = useState("");
+      const [comment, setComment] = useState("");
+      const [amountPaid, setAmountPaid] = useState("");
+      const [notes, setNotes] = useState("");
+      const [lines, setLines] = useState([{ productId: "", qty: 1, isLab: false, desc: "" }]);
+      const [productSearch, setProductSearch] = useState({});
+      const [showConfirm, setShowConfirm] = useState(false);
+
+      const addLine = () => setLines([...lines, { productId: "", qty: 1, isLab: false, desc: "" }]);
+      const removeLine = (i) => lines.length > 1 && setLines(lines.filter((_, idx) => idx !== i));
+      const updateLine = (i, field, val) => setLines(lines.map((l, idx) => idx === i ? { ...l, [field]: val } : l));
+
+      const total = lines.reduce((sum, l) => {
+        const p = PRODUCTS.find((pr) => pr.id === l.productId);
+        return sum + (p ? p.price * l.qty : 0);
+      }, 0);
+
+      const dayOfWeek = (() => {
+        try { const d = new Date(pickupDate + "T12:00:00"); return d.toLocaleDateString("fr-CA", { weekday: "long" }); } catch { return ""; }
+      })();
+
+      return (
+        <div className="max-w-3xl mx-auto px-4 py-6">
+          <h1 className="text-2xl font-bold text-stone-900 mb-6">Nouvelle commande</h1>
+          <div className="bg-white rounded-xl border border-stone-200 overflow-hidden">
+            {/* Store + Channel */}
+            <div className="p-6 border-b border-stone-100">
+              <h3 className="text-xs font-semibold text-stone-400 uppercase tracking-wide mb-3">Succursale de récupération</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5">
+                {STORES.map((s) => (
+                  <button key={s.id} onClick={() => setStore(s.id)}
+                    className={`p-3 rounded-xl border-2 text-left transition-all ${store === s.id ? "border-stone-900 bg-stone-900 text-white" : "border-stone-200 hover:border-stone-300 bg-white"}`}>
+                    <div className={`font-bold text-sm ${store === s.id ? "text-white" : "text-stone-900"}`}>{s.name}</div>
+                    <div className={`text-[10px] mt-0.5 ${store === s.id ? "text-stone-300" : "text-stone-400"}`}>{s.address.split(",")[0]}</div>
+                  </button>
+                ))}
+              </div>
+              <h3 className="text-xs font-semibold text-stone-400 uppercase tracking-wide mb-3">Canal de commande</h3>
+              <div className="flex gap-2 flex-wrap">
+                {CHANNELS.map((ch) => (
+                  <button key={ch.id} disabled={ch.disabled} onClick={() => setChannel(ch.id)}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 ${
+                      ch.disabled ? "opacity-30 cursor-not-allowed bg-stone-50 border border-stone-100" :
+                      channel === ch.id ? "bg-stone-900 text-white" : "bg-white border border-stone-200 text-stone-600 hover:border-stone-300"}`}>
+                    {ch.icon} {ch.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {/* Client */}
+            <div className="p-6 border-b border-stone-100">
+              <h3 className="text-xs font-semibold text-stone-400 uppercase tracking-wide mb-3">Client</h3>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">Prénom *</label>
+                  <input type="text" value={firstName} onChange={(e) => setFirstName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-300" placeholder="Prénom" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">Nom de famille *</label>
+                  <input type="text" value={lastName} onChange={(e) => setLastName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-300" placeholder="Nom" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">Téléphone</label>
+                  <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-300" placeholder="450-555-1234" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">Courriel</label>
+                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-300" placeholder="client@email.com" />
+                </div>
+              </div>
+              <label className="flex items-center gap-2 mt-3 text-sm text-stone-600 cursor-pointer select-none">
+                <input type="checkbox" checked={sendCopy} onChange={(e) => setSendCopy(e.target.checked)} className="rounded border-stone-300 w-4 h-4" />
+                Envoyer une copie de la confirmation au client
+              </label>
+            </div>
+            {/* Pickup */}
+            <div className="p-6 border-b border-stone-100">
+              <h3 className="text-xs font-semibold text-stone-400 uppercase tracking-wide mb-3">Récupération</h3>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">Date *</label>
+                  <input type="date" value={pickupDate} onChange={(e) => setPickupDate(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-300" />
+                  {dayOfWeek && <p className="text-xs text-stone-400 mt-1 capitalize">{dayOfWeek}</p>}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">Heure</label>
+                  <input type="text" value={pickupTime} onChange={(e) => setPickupTime(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-300" placeholder="14h00" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">Vendu par *</label>
+                  <input type="text" value={soldBy} onChange={(e) => setSoldBy(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-300" placeholder="Nom du commis" />
+                </div>
+              </div>
+            </div>
+            {/* Product lines */}
+            <div className="p-6 border-b border-stone-100">
+              <h3 className="text-xs font-semibold text-stone-400 uppercase tracking-wide mb-3">Produits</h3>
+              <div className="space-y-3">
+                {lines.map((line, i) => {
+                  const selectedProduct = PRODUCTS.find((p) => p.id === line.productId);
+                  const searchVal = productSearch[i] || "";
+                  const showDropdown = searchVal && !selectedProduct;
+                  const filteredProducts = PRODUCTS.filter((p) => p.name.toLowerCase().includes(searchVal.toLowerCase()));
+                  return (
+                    <div key={i} className="flex items-start gap-2 p-3 rounded-lg bg-stone-50 border border-stone-100">
+                      <div className="w-16">
+                        <label className="block text-[10px] font-semibold text-stone-400 uppercase mb-1">Qté</label>
+                        <input type="number" min={1} value={line.qty} onChange={(e) => updateLine(i, "qty", parseInt(e.target.value) || 1)}
+                          className="w-full px-2 py-1.5 rounded border border-stone-200 text-sm text-center focus:outline-none focus:ring-2 focus:ring-stone-300" />
+                      </div>
+                      <div className="flex-1 relative">
+                        <label className="block text-[10px] font-semibold text-stone-400 uppercase mb-1">Produit</label>
+                        {selectedProduct ? (
+                          <div className="flex items-center gap-2">
+                            <span className="flex-1 px-2 py-1.5 rounded border border-stone-200 bg-white text-sm">{selectedProduct.name}</span>
+                            <button onClick={() => { updateLine(i, "productId", ""); setProductSearch({ ...productSearch, [i]: "" }); }} className="text-stone-400 hover:text-stone-600 text-xs">✕</button>
+                          </div>
+                        ) : (
+                          <input type="text" value={searchVal} onChange={(e) => setProductSearch({ ...productSearch, [i]: e.target.value })}
+                            className="w-full px-2 py-1.5 rounded border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-300" placeholder="Rechercher un produit..." />
+                        )}
+                        {showDropdown && filteredProducts.length > 0 && (
+                          <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-stone-200 rounded-lg shadow-lg z-10 max-h-40 overflow-auto">
+                            {filteredProducts.map((p) => (
+                              <button key={p.id} onClick={() => { updateLine(i, "productId", p.id); setProductSearch({ ...productSearch, [i]: "" }); }}
+                                className="w-full px-3 py-2 text-left text-sm hover:bg-stone-50 flex justify-between">
+                                <span>{p.name}</span><span className="text-stone-400">{p.price.toFixed(2)} $</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <div className="w-20">
+                        <label className="block text-[10px] font-semibold text-stone-400 uppercase mb-1">Prix</label>
+                        <div className="px-2 py-1.5 rounded border border-stone-100 bg-stone-100 text-sm text-stone-500 text-right">
+                          {selectedProduct ? `${selectedProduct.price.toFixed(2)} $` : "—"}
+                        </div>
+                      </div>
+                      <div className="w-14 text-center pt-4">
+                        <label className="flex flex-col items-center gap-1 cursor-pointer">
+                          <span className="text-[10px] font-bold text-orange-500 uppercase">Labo</span>
+                          <input type="checkbox" checked={line.isLab} onChange={(e) => updateLine(i, "isLab", e.target.checked)} className="rounded border-orange-300 w-4 h-4 text-orange-500" />
+                        </label>
+                      </div>
+                      <button onClick={() => removeLine(i)} className="mt-5 text-stone-300 hover:text-red-500 transition-colors">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+              <button onClick={addLine} className="mt-3 px-4 py-2 rounded-lg border border-dashed border-stone-300 text-sm text-stone-500 hover:border-stone-400 hover:text-stone-700 transition-all w-full">
+                + Ajouter un produit
+              </button>
+            </div>
+            {/* Comment + Notes */}
+            <div className="p-6 border-b border-stone-100">
+              <div className="grid grid-cols-1 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">💬 Commentaire <span className="font-normal text-stone-400">(texte à inscrire sur le gâteau, décor, etc.)</span></label>
+                  <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-300" placeholder='Ex: Écrire « Bon anniversaire Julie! » en lettrage rose' />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium text-stone-700 mb-1">Montant payé</label>
+                    <input type="number" step="0.01" value={amountPaid} onChange={(e) => setAmountPaid(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-300" placeholder="0.00 $" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-stone-700 mb-1">Notes</label>
+                    <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-300" placeholder="Instructions spéciales" />
+                  </div>
+                </div>
+              </div>
+            </div>
+            {/* Footer */}
+            <div className="p-6 bg-stone-50 flex items-center justify-between flex-wrap gap-3">
+              <div>
+                <span className="text-sm text-stone-500">Total dû</span>
+                <span className="text-2xl font-bold text-stone-900 ml-3">{total.toFixed(2)} $</span>
+              </div>
+              <button onClick={() => setShowConfirm(true)}
+                className="px-6 py-3 rounded-xl bg-stone-900 text-white font-bold text-sm hover:bg-stone-800 active:scale-95 transition-all shadow-sm">
+                Créer la commande
+              </button>
+            </div>
+          </div>
+          <div className="mt-4 p-3 rounded-lg bg-amber-50 border border-amber-100">
+            <p className="text-xs text-amber-700"><strong>MISE EN GARDE SUR LES ALLERGIES :</strong> Tous nos produits sont susceptibles de contenir ou d'avoir été mis en contact avec du gluten, des noix, des arachides ou des œufs.</p>
+          </div>
+          {showConfirm && (
+            <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setShowConfirm(false)}>
+              <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
+                <h2 className="text-lg font-bold text-stone-900 mb-2">Confirmer la commande</h2>
+                <div className="text-sm text-stone-600 space-y-1 mb-4">
+                  <p><strong>{firstName} {lastName}</strong> — {STORES.find(s => s.id === store)?.name || "Succursale non sélectionnée"}</p>
+                  <p>Récupération : {dayOfWeek} {pickupDate} {pickupTime && `à ${pickupTime}`}</p>
+                  <p>{lines.filter(l => l.productId).length} produit(s) — {total.toFixed(2)} $</p>
+                  {lines.some(l => l.isLab) && <p className="text-orange-600 font-medium">⚠ Des produits LABO seront commandés dans Marketman</p>}
+                  {sendCopy && <p className="text-blue-600">📩 Une copie sera envoyée au client</p>}
+                  {comment && <p className="text-amber-700">💬 {comment}</p>}
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button onClick={() => setShowConfirm(false)} className="px-4 py-2 rounded-lg text-sm font-medium text-stone-600 hover:bg-stone-50">Retour</button>
+                  <button onClick={() => { setShowConfirm(false); setPage("today"); }} className="px-4 py-2 rounded-lg text-sm font-bold bg-stone-900 text-white hover:bg-stone-800">✓ Confirmer</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // ── App ──
+    function App() {
+      const [page, setPage] = useState("today");
+      const [currentStore, setCurrentStore] = useState("st-charles");
+      const [selectedOrder, setSelectedOrder] = useState(null);
+      const [orders, setOrders] = useState(MOCK_ORDERS);
+
+      return (
+        <div className="min-h-screen bg-stone-50">
+          <Header currentStore={currentStore} setCurrentStore={setCurrentStore} currentPage={page} setPage={setPage} />
+          {page === "today" && <TodayView orders={orders} setPage={setPage} setSelectedOrder={setSelectedOrder} setOrders={setOrders} />}
+          {page === "orders" && <OrdersList orders={orders} setPage={setPage} setSelectedOrder={setSelectedOrder} />}
+          {page === "detail" && selectedOrder && <OrderDetail order={selectedOrder} setPage={setPage} />}
+          {page === "new" && <NewOrderForm setPage={setPage} />}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
